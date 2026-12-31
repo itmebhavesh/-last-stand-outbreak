@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LAST STAND — Outbreak</title>
+<style>
+:root{color-scheme:dark;--red:#e34c4c;--gold:#f3c969;--panel:#101923}
+*{box-sizing:border-box}
+body{margin:0;background:#080d12;color:#eef3f6;font:15px/1.45 system-ui,Segoe UI,Arial;display:grid;place-items:center;min-height:100vh;padding:12px}
+#app{width:min(1120px,100%)}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+h1{margin:0;letter-spacing:.12em;font-size:clamp(25px,5vw,42px)}
+h1 span{color:var(--red)}
+.tag{color:#9eabb7;font-size:11px;letter-spacing:.2em}
+#frame{position:relative;border:1px solid #344654;border-radius:14px;overflow:hidden;background:#101820;box-shadow:0 20px 70px #000b}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
+#hud{position:absolute;inset:0;pointer-events:none;padding:12px;display:none;justify-content:space-between;align-items:flex-start;text-shadow:0 2px 4px #000;gap:8px}
+.box{background:#081018d9;border:1px solid #40515d;border-radius:9px;padding:8px 11px;min-width:145px}
+.bar{height:7px;background:#29343d;border-radius:8px;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:#66d69a}
+.small{font-size:11px;color:#aab6c0}
+.right{text-align:right}
+.ammo{font-size:20px;font-weight:900}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;background:#03070bdc;padding:16px}
+.panel{width:min(650px,100%);max-height:96%;overflow:auto;padding:clamp(17px,4vw,28px);border:1px solid #405362;border-radius:15px;background:linear-gradient(145deg,#192631,#0b1219);box-shadow:0 20px 60px #000b}
+.eyebrow{font-size:11px;letter-spacing:.22em;color:var(--gold);font-weight:800}
+h2{font-size:clamp(24px,4vw,34px);margin:5px 0}
+.panel p{color:#bac5cd}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:17px}
+button{border:1px solid #526674;background:#1b2b36;color:#fff;padding:11px 15px;border-radius:8px;font-weight:800;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--gold)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:#c93f48;border-color:#f4777c}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0}
+.stat{background:#0a1118;border:1px solid #2b3c49;border-radius:8px;padding:9px}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:10px;color:#9eabb7}
+.footer{font-size:11px;color:#8997a2;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
+#touch{display:none;position:absolute;inset:0;pointer-events:none}
+#touch .touchTop{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:5px;pointer-events:auto}
+#touch .touchTop button{padding:7px 9px;font-size:10px}
+.stick{position:absolute;width:112px;height:112px;border:2px solid #ffffff55;background:#08101866;border-radius:50%;pointer-events:auto;touch-action:none}
+.stick:after{content:"";position:absolute;width:35px;height:35px;border-radius:50%;background:#d5dce077;left:36px;top:36px}
+#moveStick{left:12px;bottom:12px}
+#aimStick{right:12px;bottom:12px}
+.touchActions{position:absolute;right:132px;bottom:18px;display:flex;flex-wrap:wrap;gap:5px;max-width:184px;pointer-events:auto}
+.touchActions button{padding:8px;font-size:10px;background:#111e2bd9}
+#bossHud{position:absolute;left:20%;right:20%;top:12px;display:none;text-align:center;pointer-events:none;text-shadow:0 2px 4px #000}
+#bossName{font-size:12px;font-weight:900;letter-spacing:.15em}
+#bossBar{height:10px;background:#251a20;border:1px solid #b44;border-radius:8px;overflow:hidden}
+#bossFill{height:100%;width:100%;background:#d94455}
+#controlLegend{display:none;position:absolute;z-index:4;top:112px;left:12px;right:auto;width:210px;margin:0;padding:6px 8px;border:1px solid #344654;border-radius:8px;background:#081018df;color:#aab6c0;font-size:8px;line-height:1.35;text-shadow:0 1px 3px #000;pointer-events:none;grid-template-columns:1fr 1fr;column-gap:9px;row-gap:2px}#controlLegend .guideTitle{grid-column:1/-1;color:var(--gold);font-weight:900;letter-spacing:.08em;margin-bottom:1px}#controlLegend .guideCol{display:flex;flex-direction:column;gap:2px}#controlLegend b{color:#e9eef2}
+#pauseLabel{display:none;position:absolute;inset:0;place-items:center;background:#0009;font-size:34px;font-weight:900;letter-spacing:.15em;pointer-events:none}
+@media(max-width:650px){
+ body{padding:4px}
+ header{gap:5px}
+ header .tag{font-size:9px}
+ #hud{padding:5px}
+ .box{min-width:0;padding:5px 7px;font-size:10px}
+ .ammo{font-size:15px}
+ .small{font-size:9px}
+ #bossHud{left:15%;right:15%;top:52px}
+ #controlLegend{top:104px;left:6px;right:auto;width:190px;font-size:7px;padding:5px 6px;line-height:1.3;column-gap:7px}
+ .stick{width:90px;height:90px}
+ .stick:after{width:29px;height:29px;left:28px;top:28px}
+ #aimStick{right:8px;bottom:8px}
+ #moveStick{left:8px;bottom:8px}
+ .touchActions{right:88px;bottom:8px;max-width:170px}
+ .touchActions button{padding:5px 6px;font-size:8px}
+}
+@media (pointer:coarse){#touch{display:block}}
+@media(max-width:650px){body{min-height:100dvh;padding:2px}#app{width:100%}header{margin-bottom:4px}#frame{border-radius:8px}#hud{gap:4px}#hud .box{max-width:48%;font-size:9px}#hud .small{font-size:8px}#bossHud{top:42px}#touch .stick{width:76px;height:76px}#touch .stick:after{width:25px;height:25px;left:23px;top:23px}.touchActions{right:82px;bottom:5px;max-width:165px;gap:4px}.touchActions button{padding:6px;font-size:9px}#touch .touchTop{top:4px}#touch .touchTop button{padding:5px 7px;font-size:9px}.panel{max-height:94%;padding:12px}.panel p{font-size:12px;margin:7px 0}.stats{gap:5px;margin:8px 0}.stat{padding:6px}.stat b{font-size:16px}button{padding:8px 10px;font-size:11px}}
+@media(max-width:650px) and (orientation:landscape){#frame{max-height:calc(100dvh - 56px)}canvas{max-height:calc(100dvh - 56px);object-fit:contain}.panel{max-height:90dvh}.touchActions{right:82px;bottom:4px;max-width:165px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+ <div><div class="tag">A NEW KIND OF SURVIVAL NIGHTMARE</div><h1>LAST <span>STAND</span></h1></div>
+ <div class="tag">10 CHAPTERS · 25 RANDOM MAPS</div>
+</header>
+<div id="frame">
+ <canvas id="game" width="1080" height="608"></canvas>
+ <div id="hud">
+  <div class="box">
+   <b>❤️ <span id="hp">100</span>　🛡 <span id="armor">40</span></b>
+   <div class="bar"><i id="hpbar"></i></div>
+   <div class="small">CHAPTER <b id="level">1</b> · <span id="objective">CLEAR THE AREA</span></div>
+   <div class="small">KILLS <b id="kills">0</b> / <b id="target">20</b></div>
+   <div class="small">MEDKITS <b id="medkits">1</b> · AIRSTRIKES <b id="airstrikes">0</b></div>
+  </div>
+  <div class="box right">
+   <div class="ammo" id="ammo">12 / 60</div>
+   <div class="small"><b id="weapon">PISTOL</b> · CASH $<span id="cash">0</span></div>
+   <div class="small">GRENADES <b id="grenades">2</b> · <span id="vehicle">ON FOOT</span></div>
+   <div class="small" id="reloadStatus"></div>
+  </div>
+ </div>
+ <div id="bossHud"><div id="bossName">BOSS</div><div id="bossBar"><div id="bossFill"></div></div></div>
+ <div id="controlLegend"><div class="guideTitle">KEY GUIDE</div><div class="guideCol"><div>WASD / Arrows <b>= Move</b></div><div>Mouse <b>= Aim</b></div><div>Left Click / Space <b>= Shoot</b></div><div>E <b>= Enter / Exit Car</b></div><div>1–4 <b>= Switch Gun</b></div><div>R <b>= Reload</b></div></div><div class="guideCol"><div>F <b>= Knife</b></div><div>G <b>= Grenade</b></div><div>X <b>= Airstrike</b></div><div>Q <b>= Medkit</b></div><div>Esc <b>= Pause</b></div></div></div>
+ <div id="pauseLabel">PAUSED</div>
+ <div id="touch">
+  <div class="stick" id="moveStick"></div>
+  <div class="stick" id="aimStick"></div>
+  <div class="touchTop"><button data-action="weapon" title="Switch to the next unlocked gun">SWITCH GUN</button><button data-action="pause" title="Pause or resume the game">PAUSE</button><button data-action="mute" title="Turn sound on or off">SOUND</button></div>
+  <div class="touchActions">
+   <button data-action="fire" title="Hold to shoot">SHOOT</button>
+   <button data-action="reload" title="Reload the current weapon">RELOAD</button>
+   <button data-action="knife" title="Quick close-range knife attack">KNIFE</button>
+   <button data-action="grenade" title="Throw a grenade toward your aim">GRENADE</button>
+   <button data-action="car" title="Enter or exit the nearest car">ENTER / EXIT CAR</button>
+   <button data-action="airstrike" title="Call an airstrike at your aim point">AIRSTRIKE</button>
+   <button data-action="medkit" title="Use one medkit to restore health">MEDKIT</button>
+  </div>
+ </div>
+ <div id="overlay">
+  <div class="panel">
+   <div class="eyebrow">CHAPTER 01 // THE QUIET DISTRICT</div>
+   <h2>THE CITY FELL.<br><span style="color:var(--red)">YOU DIDN'T.</span></h2>
+   <p>Survive 10 chapters across 25 randomly selected maps. Find 1–2 cars, enter safehouses, and face Hulk before the final battle against Dr Doom.</p>
+   <div class="stats">
+    <div class="stat"><b>10</b><span>CHAPTERS</span></div>
+    <div class="stat"><b>2</b><span>BOSS CLASSES</span></div>
+    <div class="stat"><b>∞</b><span>WAYS TO SURVIVE</span></div>
+   </div>
+   <div class="actions"><button class="primary" id="start">START SINGLE PLAYER</button><button id="how">CONTROLS</button></div>
+   <div class="footer"><span>Single-player survival</span><span>Local 2-player is planned separately</span></div>
+  </div>
+ </div>
+</div>
+<div class="footer"><span>LAST STAND — OUTBREAK</span><span>Original browser survival prototype</span></div>
+</div>
+<script>
+(()=>{
+"use strict";
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const W=1080,H=608;
+const $=id=>document.getElementById(id);
+const overlay=$("overlay"),hud=$("hud");
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+
+let state="menu",keys=Object.create(null);
+let mouse={x:540,y:304,down:false};
+let touchFire=false,moveTouch={x:0,y:0},aimTouch={x:0,y:0};
+let p=null,shots=[],enemyShots=[],zeds=[],effects=[],items=[];
+let level=1,kills=0,cash=0,spawned=0,target=20,spawnT=0;
+let inter=0,time=0,shake=0,notice="",noticeT=0;
+let armor=40,grenades=2,medkits=1,airstrikes=0;
+let damageUp=0,rateUp=0,vehicle=null;
+let knifeCd=0,airstrikeTimer=0,fireTimer=0;
+let muted=false,audio=null;
+let shopOpen=false;
+let last=performance.now();
+
+/* Every weapon owns its own magazine, reserve, reload and fire timing. */
+const weaponData={
+ PISTOL:{magSize:12,mag:12,reserve:60,maxReserve:180,fireRate:.32,reloadTime:1.05,damage:29,unlocked:true,price:0,projectileSpeed:700},
+ RIFLE:{magSize:30,mag:0,reserve:0,maxReserve:240,fireRate:.105,reloadTime:1.45,damage:38,unlocked:false,price:450,projectileSpeed:780},
+ SHOTGUN:{magSize:6,mag:0,reserve:0,maxReserve:72,fireRate:.72,reloadTime:1.65,damage:17,unlocked:false,price:550,projectileSpeed:570},
+ RPG:{magSize:1,mag:0,reserve:0,maxReserve:18,fireRate:1.1,reloadTime:1.9,damage:230,unlocked:false,price:850,projectileSpeed:330}
+};
+let weapon="PISTOL",reloadT=0,reloadingWeapon=null;
+let reloadStarted=false;
+
+const areaNames=["THE QUIET DISTRICT","OLD TOWN MARKET","RIVERSIDE INDUSTRIAL","HOSPITAL ROW","SUBWAY QUARTER","ASHEN RESIDENTIAL","FREIGHT YARDS","DOWNTOWN RUINS","POWER STATION","THE LAST FRONTIER","NORTH GATE","BURNED HIGHWAY","PORT OF ASH","EASTERN BLOCKS","MILLER SQUARE","UNDERPASS ZERO","GRAND TERMINAL","REDWOOD ESTATE","BLACKWATER CANAL","OLD UNIVERSITY","CINDER PARK","IRONWORKS","WESTERN CHECKPOINT","SILENT HARBOR","DOOMSDAY PLAZA"];
+let activeMap=0,airstrikePurchases=0,safeHouse=null,safeInside=false;
+let obstacles=[];
+function buildArea(n){
+ const layouts=[
+  [[65,65,145,88],[748,62,145,96],[65,365,130,78],[755,365,140,80]],
+  [[75,75,130,95],[410,55,140,80],[750,80,130,95],[730,370,150,90]],
+  [[70,80,150,100],[745,70,145,90],[75,380,145,75],[745,375,145,75]],
+  [[80,65,135,90],[735,65,145,110],[80,385,145,75],[735,380,145,75]],
+  [[70,70,155,90],[745,70,145,90],[70,380,155,85],[745,375,145,85]],
+  [[80,65,145,105],[735,65,145,105],[80,375,145,90],[735,375,145,90]],
+  [[65,75,145,90],[750,75,145,90],[65,375,145,90],[750,375,145,90]],
+  [[75,65,145,95],[740,65,145,95],[75,380,145,90],[740,380,145,90]],
+  [[70,70,150,95],[740,70,150,95],[70,375,150,95],[740,375,150,95]],
+  [[60,65,150,100],[750,65,150,100],[60,375,150,100],[750,375,150,100]]
+ ];
+ const labels=["SAFEHOUSE","MARKET","WAREHOUSE","CLINIC","STATION","APARTMENTS","DEPOT","CITY HALL","POWER HUB","OUTPOST"];
+ const layout=layouts[Math.floor(Math.random()*layouts.length)];activeMap=Math.floor(Math.random()*25);
+ const houses=layout.map((a,i)=>({x:clamp(a[0]+rnd(-38,38),20,W-a[2]-20),y:clamp(a[1]+rnd(-28,28),35,H-a[3]-20),w:a[2],h:a[3],type:"house",label:i===0?"SAFEHOUSE":labels[(i+n-1)%labels.length]}));safeHouse=houses[0];
+ const carSets=[[[310,95,120,58],[525,385,125,62],[390,440,115,55],[825,245,100,52]],[[300,390,120,58],[580,85,125,60],[390,455,110,52],[830,260,100,52]],[[300,90,120,58],[530,390,125,62],[400,455,110,52],[820,250,100,52]],[[300,390,120,58],[580,90,125,60],[390,455,110,52],[820,250,100,52]]];
+ const baseCars=carSets[Math.floor(Math.random()*carSets.length)];
+ const carCount=n>=9?0:n===8?1:Math.random()<.5?1:2;
+ const cars=[];for(let i=0;i<carCount;i++){let a=baseCars[i];let x=clamp(a[0]+rnd(-65,65),220,W-160),y=clamp(a[1]+rnd(-55,55),35,H-100);if(houses.some(h=>rectsOverlap({x,y,w:a[2],h:a[3]},h))) {x=clamp(260+i*210,210,W-150);y=300;}cars.push({x,y,w:a[2],h:a[3],type:"car",hp:n===8?3:180,maxHp:n===8?3:180,hits:0});}
+ obstacles=[...houses,...cars];
+ for(const o of cars){o.startX=o.x;o.startY=o.y;o.startHp=o.hp}
+ safeInside=false;
+}
+
+function currentGun(){return weaponData[weapon]}
+function notify(msg,duration=1.8){notice=msg;noticeT=duration}
+function sound(freq=220,duration=.07,type="square",volume=.035){
+ if(muted)return;
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  if(!audio)audio=new AC();
+  if(audio.state==="suspended")audio.resume();
+  const o=audio.createOscillator(),g=audio.createGain();
+  o.type=type;o.frequency.value=freq;g.gain.value=volume;
+  o.connect(g);g.connect(audio.destination);
+  o.start();g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+  o.stop(audio.currentTime+duration);
+ }catch(e){}
+}
+function toggleMute(){muted=!muted;notify(muted?"SOUND MUTED":"SOUND ON")}
+
+function menu(){
+ state="menu";$("controlLegend").style.display="none";hud.style.display="none";$("bossHud").style.display="none";
+ overlay.style.display="grid";$("pauseLabel").style.display="none";
+ overlay.innerHTML=`<div class="panel">
+ <div class="eyebrow">25 RANDOM MAPS // 10 CHAPTERS</div>
+ <h2>THE CITY FELL.<br><span style="color:var(--red)">YOU DIDN'T.</span></h2>
+ <p>Fight across 10 larger districts — from the Old Town Market to the Power Station and the final frontier. Every chapter brings a new street layout, tougher infected and a fresh fight for survival.</p>
+ <div class="stats"><div class="stat"><b>25</b><span>RANDOM MAPS</span></div><div class="stat"><b>3</b><span>BOSS FIGHTS</span></div><div class="stat"><b>1–2</b><span>RANDOM CARS</span></div></div>
+ <div class="actions"><button class="primary" id="start">START SINGLE PLAYER</button><button id="how">CONTROLS</button></div>
+ <div class="footer">WASD move · Mouse aim · Left click/Space fire · E car · F knife · G grenade · X airstrike · R reload · Q medkit · P/Esc pause</div>
+ </div>`;
+ $("start").onclick=start;$("how").onclick=how;
+}
+function how(){
+ overlay.style.display="grid";
+ overlay.innerHTML=`<div class="panel"><div class="eyebrow">FIELD MANUAL</div><h2>CONTROLS & SURVIVAL</h2>
+ <p><b>MOVE:</b> W/A/S/D or Arrow keys. <b>AIM:</b> move mouse. <b>SHOOT:</b> hold left mouse button or Space. <b>SWITCH GUN:</b> keys 1–4 (only unlocked guns) or touch SWITCH GUN. <b>RELOAD:</b> R. <b>ENTER / EXIT CAR:</b> E. While driving, use movement keys to steer and ram zombies.</p>
+ <p><b>KNIFE:</b> F. <b>GRENADE:</b> G. <b>AIRSTRIKE:</b> X. <b>MEDKIT:</b> Q. <b>PAUSE / RESUME:</b> P or Esc. <b>SOUND:</b> M. On touch screens, left stick moves, right stick aims and fires; use the labelled action buttons for the other actions.</p>
+ <p>Earn cash from kills. Buy weapons, upgrades, ammo, armor and medkits between chapters. Supply drops can unlock weapons. Bosses appear in chapters 5, 9 and 10. Chapter 9 has Hulk; Chapter 10 ends with Dr Doom. Cars are unavailable in Chapters 9 and 10. Press E near the green SAFEHOUSE entrance to enter or leave.</p>
+ <div class="actions"><button class="primary" id="back">BACK</button></div></div>`;
+ $("back").onclick=menu;
+}
+
+function resetCars(){
+ for(const o of obstacles)if(o.type==="car"){
+  o.x=o.startX;o.y=o.startY;o.hp=o.maxHp;o.destroyed=false;
+ }
+}
+function resetInputs(){
+ keys=Object.create(null);mouse.down=false;touchFire=false;
+ moveTouch={x:0,y:0};aimTouch={x:0,y:0};
+}
+function start(){
+ resetInputs();resetCars();
+ state="play";shopOpen=false;overlay.style.display="none";hud.style.display="flex";$("controlLegend").style.display="grid";
+ p={x:540,y:304,r:13,hp:100,max:100,speed:190,face:0,inv:0,med:1};
+ shots=[];enemyShots=[];zeds=[];effects=[];items=[];
+ level=1;kills=0;cash=0;armor=40;grenades=2;medkits=1;airstrikes=0;airstrikePurchases=0;safeInside=false;
+ weapon="PISTOL";reloadT=0;reloadingWeapon=null;fireTimer=0;knifeCd=0;
+ damageUp=0;rateUp=0;vehicle=null;spawned=0;target=20;spawnT=.5;
+ inter=0;time=0;shake=0;notice="";noticeT=0;airstrikeTimer=0;
+ for(const [name,g] of Object.entries(weaponData)){
+  g.unlocked=name==="PISTOL";
+  g.mag=name==="PISTOL"?g.magSize:0;
+  g.reserve=name==="PISTOL"?60:0;
+ }
+ beginLevel();updateHud();
+}
+
+function beginLevel(){
+ buildArea(level);vehicle=null;if(level>1&&p){p.x=540;p.y=304;}
+ spawned=0;target=[5,9,10].includes(level)?1:18+level*5+Math.max(0,level-3)*3;
+ spawnT=.4;inter=0;
+ notify(level===10?"DR DOOM — FINAL BOSS":level===9?"HULK — THE UNSTOPPABLE":level===5?"IRON HOWLER INCOMING":"CHAPTER "+level,2.5);
+ updateHud();
+}
+function bossType(){return level===10?"DR DOOM":level===9?"HULK":"IRON HOWLER"}
+
+function spawn(){
+ const side=Math.floor(Math.random()*4);
+ const xx=side===0?-25:side===1?W+25:rnd(0,W);
+ const yy=side===2?-25:side===3?H+25:rnd(0,H);
+ const boss=[5,9,10].includes(level);
+ const pool=["SHAMBLER","RUNNER"];
+ if(level>=2)pool.push("BRUTE","GUNNER");
+ if(level>=3)pool.push("CREEPER");
+ if(level>=4)pool.push("SKELETON","SPITTER","STALKER");
+ // New enemy types become more common as chapters advance.
+ const weighted=[];
+ for(const t of pool){
+  let weight=1;
+  if(t==="GUNNER")weight=level>=2?Math.min(1+level*.22,3.8):0;
+  if(t==="CREEPER")weight=level>=3?Math.min(.8+(level-3)*.28,3.2):0;
+  if(t==="SKELETON")weight=level>=4?Math.min(.8+(level-4)*.25,3):0;
+  if(t==="BRUTE")weight=1.1;
+  if(t==="SHAMBLER")weight=2.2;
+  if(t==="RUNNER")weight=1.7;
+  weighted.push([t,weight]);
+ }
+ let type=boss?bossType():null;
+ if(!boss){let roll=Math.random()*weighted.reduce((n,v)=>n+v[1],0);for(const [t,w] of weighted){roll-=w;if(roll<=0){type=t;break}}}
+ const cfg={
+  SHAMBLER:[42,18,39,12],RUNNER:[27,12,76,15],BRUTE:[125,32,23,35],
+  SPITTER:[52,15,30,24],STALKER:[66,20,57,30],
+  GUNNER:[105,13,25,42],CREEPER:[58,48,62,38],SKELETON:[72,19,24,32],
+  "IRON HOWLER":[780,38,25,250],"HULK":[2600,95,42,700],"DR DOOM":[2400,62,34,1100]
+ }[type];
+ const hp=cfg[0]+level*4;
+ zeds.push({x:xx,y:yy,r:type==="DR DOOM"?35:type==="HULK"?38:type==="IRON HOWLER"?28:type==="BRUTE"?19:type==="CREEPER"?15:13,
+  hp,max:hp,dmg:cfg[1],speed:cfg[2]+level*.7,reward:cfg[3],type,
+  armor:type==="GUNNER"?Math.round(55+level*4):0,maxArmor:type==="GUNNER"?Math.round(55+level*4):0,
+  cd:rnd(.2,1),flash:0,dead:false,phase:1,telegraph:0,attackCd:2.2,minionCd:5,explodeT:0});
+}
+
+function rectHit(px,py,r,o){
+ const qx=clamp(px,o.x,o.x+o.w),qy=clamp(py,o.y,o.y+o.h);
+ return Math.hypot(px-qx,py-qy)<r;
+}
+function blocked(px,py,r,ignore=null){
+ return obstacles.some(o=>o!==ignore&&(o.type==="house"||o.type==="car"&&!o.destroyed)&&rectHit(px,py,r,o));
+}
+function rectsOverlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function carBlocked(x,y,car){
+ const test={x,y,w:car.w,h:car.h};
+ return obstacles.some(o=>o!==car&&(o.type==="house"||o.type==="car"&&!o.destroyed)&&rectsOverlap(test,o));
+}
+function moveCar(car,dx,dy){
+ const oldX=car.x,oldY=car.y;
+ const nx=clamp(oldX+dx,0,W-car.w);
+ if(!carBlocked(nx,oldY,car))car.x=nx;
+ const ny=clamp(oldY+dy,0,H-car.h);
+ if(!carBlocked(car.x,ny,car))car.y=ny;
+ const moved=Math.hypot(car.x-oldX,car.y-oldY);
+ if(moved>0.1){
+  for(const z of zeds){
+   if(z.dead)continue;
+   if(rectHit(z.x,z.y,z.r,car)){
+    damageZombie(z,Math.min(145,48+moved*2.8),"vehicle");
+    const cx=car.x+car.w/2,cy=car.y+car.h/2,a=Math.atan2(z.y-cy,z.x-cx);
+    const push=Math.max(8,moved*.9);
+    const tx=clamp(z.x+Math.cos(a)*push,z.r,W-z.r),ty=clamp(z.y+Math.sin(a)*push,z.r,H-z.r);
+    if(!blocked(tx,ty,z.r,car)){z.x=tx;z.y=ty}else if(!blocked(tx,z.y,z.r,car))z.x=tx;else if(!blocked(z.x,ty,z.r,car))z.y=ty;
+   }
+  }
+ }
+ p.x=car.x+car.w/2;p.y=car.y+car.h/2;
+}
+function moveEntity(ent,dx,dy,r,ignore=null){
+ const nx=clamp(ent.x+dx,r,W-r);
+ if(!blocked(nx,ent.y,r,ignore))ent.x=nx;
+ const ny=clamp(ent.y+dy,r,H-r);
+ if(!blocked(ent.x,ny,r,ignore))ent.y=ny;
+}
+
+function select(n){
+ const names={1:"PISTOL",2:"RIFLE",3:"SHOTGUN",4:"RPG"};
+ const name=names[n],g=weaponData[name];
+ if(!g||!g.unlocked){notify("WEAPON LOCKED — BUY OR FIND SUPPLY DROP");return}
+ if(name===weapon)return;
+ cancelReload();
+ weapon=name;updateHud();sound(400,.04,"sine");
+}
+function cancelReload(){
+ reloadT=0;reloadingWeapon=null;reloadStarted=false;
+}
+function reload(){
+ const g=currentGun();
+ if(state!=="play"||reloadT>0||g.mag>=g.magSize||g.reserve<=0)return;
+ reloadT=g.reloadTime;reloadingWeapon=weapon;reloadStarted=true;
+ notify("RELOADING "+weapon,1);
+}
+function finishReload(){
+ if(!reloadingWeapon)return;
+ const g=weaponData[reloadingWeapon];
+ const need=g.magSize-g.mag,n=Math.min(need,g.reserve);
+ g.mag+=n;g.reserve-=n;
+ cancelReload();updateHud();
+}
+function fire(){
+ if(state!=="play"||reloadT>0)return;
+ const g=currentGun();
+ if(g.mag<=0){reload();return}
+ if(fireTimer>0)return;
+ fireTimer=Math.max(.055,g.fireRate-rateUp*.008);
+ g.mag--;
+ const a=Math.atan2(mouse.y-p.y,mouse.x-p.x);
+ p.face=a;
+ const count=weapon==="SHOTGUN"?7:1,spread=weapon==="SHOTGUN"?.42:.025;
+ for(let i=0;i<count;i++){
+  const ang=a+rnd(-spread,spread),speed=g.projectileSpeed;
+  shots.push({x:p.x+Math.cos(ang)*17,y:p.y+Math.sin(ang)*17,
+   vx:Math.cos(ang)*speed,vy:Math.sin(ang)*speed,life:weapon==="RPG"?1.5:.8,
+   dmg:g.damage+damageUp*8,r:weapon==="RPG"?5:3,kind:"player",
+   explosive:weapon==="RPG"});
+ }
+ sound(weapon==="RPG"?90:weapon==="SHOTGUN"?110:weapon==="RIFLE"?190:280,.08);
+ updateHud();
+}
+
+/* Central damage path: every hit uses this, including splash and knife. */
+function damageZombie(z,amount,source="player"){
+ if(!z||z.dead||amount<=0)return false;
+ if(z.armor>0){const absorbed=Math.min(z.armor,amount*.72);z.armor-=absorbed;amount-=absorbed;}
+ z.hp-=amount;z.flash=.1;
+ if(z.hp<=0)kill(z,source);
+ return true;
+}
+function kill(z,source="player"){
+ if(z.dead)return;
+ z.dead=true;kills++;cash+=z.reward;
+ notify(z.type+" ELIMINATED",.7);
+ if(kills>0&&kills%35===0)rewardMilestone();
+}
+function explodeAt(x,y,radius,damage,source="explosion"){
+ effects.push({x,y,r:radius,t:.45,color:"#ff9b46"});
+ sound(65,.25,"sawtooth",.05);
+ for(const z of zeds){
+  const d=Math.hypot(z.x-x,z.y-y);
+  if(d<radius)damageZombie(z,damage*(1-d/(radius*1.5)),source);
+ }
+}
+function knife(){
+ if(state!=="play"||knifeCd>0)return;
+ knifeCd=.55;
+ const a=Math.atan2(mouse.y-p.y,mouse.x-p.x);
+ let hit=0;
+ for(const z of zeds){
+  const d=Math.hypot(z.x-p.x,z.y-p.y);
+  const da=Math.atan2(z.y-p.y,z.x-p.x);
+  const diff=Math.atan2(Math.sin(da-a),Math.cos(da-a));
+  if(d<65&&Math.abs(diff)<.9){damageZombie(z,65+damageUp*3,"knife");hit++}
+ }
+ effects.push({x:p.x+Math.cos(a)*40,y:p.y+Math.sin(a)*40,r:35,t:.18,color:"#e9e5d0"});
+ if(hit)notify("KNIFE HIT",.35);
+ sound(150,.05,"triangle");
+}
+function grenade(){
+ if(state!=="play"||grenades<=0)return;
+ grenades--;
+ const a=Math.atan2(mouse.y-p.y,mouse.x-p.x);
+ const gx=clamp(p.x+Math.cos(a)*125,20,W-20),gy=clamp(p.y+Math.sin(a)*125,20,H-20);
+ effects.push({x:gx,y:gy,r:130,t:.55,color:"#ff9b46"});
+ for(const z of zeds)if(Math.hypot(z.x-gx,z.y-gy)<130)damageZombie(z,260,"grenade");
+ updateHud();sound(75,.2,"sawtooth");
+}
+function damagePlayer(n){
+ if(state!=="play"||n<=0)return;
+ if(p.inv>0)return;
+ p.inv=.5;
+ const absorb=Math.min(armor,n);armor-=absorb;p.hp-=n-absorb;
+ shake=8;sound(80,.12,"sawtooth");
+ if(p.hp<=0){p.hp=0;end(false);return}
+ updateHud();
+}
+function damageCar(car,n){
+ if(!car||car.destroyed)return;
+ if(level===8){car.hits=(car.hits||0)+1;car.hp=Math.max(0,3-car.hits);notify("CHAPTER 8 CAR DAMAGE "+car.hits+"/3",.65);}else car.hp-=n;
+ if(car.hp<=0){
+  car.hp=0;car.destroyed=true;
+  if(vehicle===car){vehicle=null;notify("VEHICLE DESTROYED — YOU ARE EXPOSED")}
+  effects.push({x:car.x+car.w/2,y:car.y+car.h/2,r:75,t:.5,color:"#ff824d"});
+ }
+}
+function rewardMilestone(){
+ const roll=Math.random();
+ if(roll<.25){
+  const locked=["RIFLE","SHOTGUN","RPG"].filter(n=>!weaponData[n].unlocked);
+  if(locked.length){
+   const name=locked[Math.floor(Math.random()*locked.length)];
+   unlockWeapon(name,weaponData[name].magSize*2);
+   notify("SUPPLY DROP: "+name+" UNLOCKED",2.2);
+  }else{airstrikes=Math.min(3,airstrikes+1);notify("SUPPLY DROP: AIRSTRIKE",2.2)}
+ }else if(roll<.5){
+  armor=Math.min(100,armor+35);notify("SUPPLY DROP: ARMOR",2.2);
+ }else if(roll<.75){
+  medkits++;notify("SUPPLY DROP: MEDKIT",2.2);
+ }else{
+  grenades+=2;notify("SUPPLY DROP: GRENADES",2.2);
+ }
+}
+function unlockWeapon(name,ammoAmount){
+ const g=weaponData[name];if(!g)return;
+ g.unlocked=true;g.mag=g.magSize;
+ g.reserve=Math.min(g.maxReserve,g.reserve+ammoAmount);
+}
+function useMedkit(){
+ if(state!=="play"||medkits<=0||p.hp>=p.max)return;
+ medkits--;p.hp=Math.min(p.max,p.hp+45);notify("MEDKIT USED");updateHud();
+}
+function airstrike(){
+ if(state!=="play"||airstrikes<=0)return;
+ airstrikes--;airstrikeTimer=1.1;notify("AIRSTRIKE INCOMING",1.1);updateHud();
+}
+function applyAirstrike(){
+ effects.push({x:W/2,y:H/2,r:600,t:.8,color:"#ffd16b"});
+ for(const z of zeds)damageZombie(z,600,"airstrike");
+ sound(45,.5,"sawtooth",.07);
+}
+
+function enterExitCar(){
+ if(state!=="play")return;
+ if(safeInside){safeInside=false;p.x=safeHouse.x+safeHouse.w/2;p.y=safeHouse.y+safeHouse.h+22;notify("LEFT SAFEHOUSE");updateHud();return;}
+ if(vehicle){
+  const car=vehicle;
+  const spots=[
+   {x:car.x-25,y:car.y+car.h/2},
+   {x:car.x+car.w+25,y:car.y+car.h/2},
+   {x:car.x+car.w/2,y:car.y-25},
+   {x:car.x+car.w/2,y:car.y+car.h+25}
+  ];
+  const spot=spots.find(s=>s.x>p.r&&s.x<W-p.r&&s.y>p.r&&s.y<H-p.r&&!blocked(s.x,s.y,p.r,car));
+  if(spot){p.x=spot.x;p.y=spot.y;vehicle=null;notify("EXITED VEHICLE")}
+  else notify("NO SAFE EXIT SPACE");
+  updateHud();return;
+ }
+ const h=safeHouse;if(h&&!vehicle){const hx=clamp(p.x,h.x,h.x+h.w),hy=clamp(p.y,h.y,h.y+h.h),hd=Math.hypot(p.x-hx,p.y-hy);if(hd<42){safeInside=true;p.x=h.x+h.w/2;p.y=h.y+h.h/2;vehicle=null;notify("SAFEHOUSE — YOU ARE PROTECTED");updateHud();return;}}
+ let nearest=null,best=Infinity;
+ for(const car of obstacles){
+  if(car.type!=="car"||car.destroyed)continue;
+  const qx=clamp(p.x,car.x,car.x+car.w),qy=clamp(p.y,car.y,car.y+car.h);
+  const d=Math.hypot(p.x-qx,p.y-qy);
+  if(d<best){best=d;nearest=car}
+ }
+ if(nearest&&best<=48){vehicle=nearest;notify("ENTERED VEHICLE");updateHud()}
+ else notify("MOVE CLOSER TO A CAR");
+}
+
+function openShop(){
+ state="shop";shopOpen=true;resetInputs();overlay.style.display="grid";
+ const weaponButtons=Object.entries(weaponData).map(([name,g])=>
+  `<button data-buy="${name}" ${g.unlocked?"disabled":cash<g.price?"disabled":""}>${g.unlocked?name+" UNLOCKED":`BUY ${name} — $${g.price}`}</button>`).join("");
+ overlay.innerHTML=`<div class="panel">
+ <div class="eyebrow">AREA ${String(level).padStart(2,"0")} COMPLETE // ${areaNames[activeMap]}</div>
+ <h2>SUPPLY & UPGRADE SHOP</h2>
+ <p>Cash: <b>$${cash}</b>. Purchase supplies before the next chapter.</p>
+ <div class="actions">${weaponButtons}</div>
+ <div class="actions">
+ <button data-buy="damage">DAMAGE + — $250</button>
+ <button data-buy="rate">FIRE RATE + — $250</button>
+ <button data-buy="ammo">REFILL AMMO — $100</button>
+ <button data-buy="armor">ARMOR +40 — $120</button>
+ <button data-buy="medkit">MEDKIT — $100</button>
+ <button data-buy="grenade">2 GRENADES — $80</button>
+ <button data-buy="airstrike" ${airstrikePurchases>=3?"disabled":""}>AIRSTRIKE — $1900 (${airstrikePurchases}/3)</button>
+ </div>
+ <div class="actions"><button class="primary" id="next">START NEXT CHAPTER</button></div>
+ </div>`;
+ overlay.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buy(b.dataset.buy));
+ $("next").onclick=()=>{
+  if(level>=10){end(true);return}
+  level++;armor=Math.min(100,armor+10);p.hp=Math.min(100,p.hp+15);
+  // Leave the previous chapter vehicle behind; each new district starts on foot.
+  vehicle=null;p.x=480;p.y=270;resetInputs();
+  state="play";shopOpen=false;overlay.style.display="none";beginLevel();updateHud();
+ };
+}
+function buy(item){
+ const prices={damage:250,rate:250,ammo:100,armor:120,medkit:100,grenade:80,airstrike:1900};
+ if(weaponData[item])prices[item]=weaponData[item].price;
+ const price=prices[item];if(price===undefined||cash<price)return;
+ if(weaponData[item]){
+  if(weaponData[item].unlocked)return;
+  cash-=price;unlockWeapon(item,weaponData[item].magSize*2);
+  notify(item+" UNLOCKED");
+ }else if(item==="damage"){cash-=price;damageUp++}
+ else if(item==="rate"){cash-=price;rateUp++}
+ else if(item==="ammo"){
+  cash-=price;
+  for(const g of Object.values(weaponData))if(g.unlocked)g.reserve=Math.min(g.maxReserve,g.reserve+g.magSize*2);
+ }else if(item==="armor"){cash-=price;armor=Math.min(100,armor+40)}
+ else if(item==="medkit"){cash-=price;medkits++}
+ else if(item==="grenade"){cash-=price;grenades+=2}
+ else if(item==="airstrike"){if(airstrikePurchases>=3||airstrikes>=3)return;cash-=price;airstrikes++;airstrikePurchases++}
+ updateHud();openShop();
+}
+
+function findFreeSpawn(avoidX,avoidY,minDistance=90){
+ for(let i=0;i<100;i++){
+  const x=rnd(28,W-28),y=rnd(28,H-28);
+  if(Math.hypot(x-avoidX,y-avoidY)<minDistance||blocked(x,y,15))continue;
+  if(zeds.some(q=>!q.dead&&Math.hypot(q.x-x,q.y-y)<q.r+22))continue;
+  return {x,y};
+ }
+ return null;
+}
+function bossUpdate(z,dt,d,a){
+ z.attackCd-=dt;z.minionCd-=dt;
+ if(z.telegraph>0){
+  z.telegraph-=dt;
+  if(z.telegraph<=0){
+   const radius=z.type==="DR DOOM"?165:z.type==="HULK"?155:105;
+   if(d<radius+p.r){
+    if(vehicle){if(z.type==="HULK")damageCar(vehicle,vehicle.hp+1);else damageCar(vehicle,Math.max(8,z.dmg*.28));}
+    else damagePlayer(z.dmg);
+   }
+   effects.push({x:z.x,y:z.y,r:radius,t:.45,color:"#e34c4c"});
+   z.attackCd=z.type==="DR DOOM"?2.1:z.type==="HULK"?2.7:3;
+  }
+  return;
+ }
+ if(z.type==="DR DOOM"&&z.hp<z.max*.5&&z.phase===1){z.phase=2;z.attackCd=.7;z.minionCd=2;notify("DR DOOM — PHASE 2",2)}
+ if(z.phase===2){
+  z.attackCd-=dt;
+  if(z.attackCd<=0){
+   z.attackCd=1.65;
+   // Phase two: aimed triple volley plus a short-range radial burst.
+   for(let i=-1;i<=1;i++){
+    const ang=a+i*.22;
+    enemyShots.push({x:z.x,y:z.y,vx:Math.cos(ang)*255,vy:Math.sin(ang)*255,life:2,dmg:z.dmg*.55,r:7,kind:"boss"});
+   }
+   if(d<205){
+    for(let i=0;i<10;i++){const ang=i*Math.PI/5;enemyShots.push({x:z.x,y:z.y,vx:Math.cos(ang)*185,vy:Math.sin(ang)*185,life:1.25,dmg:z.dmg*.4,r:5,kind:"boss"})}
+   }
+   notify("DR DOOM — VOLLEY",.55);
+  }
+ }
+ if(z.minionCd<=0){
+  z.minionCd=z.phase===2?4.5:6;
+  for(let i=0;i<(z.phase===2?3:2);i++){
+   const pos=findFreeSpawn(z.x,z.y,85);if(!pos)continue;
+   const cfg=[42,18,39,12],hp=cfg[0]+level*4;
+   zeds.push({x:pos.x,y:pos.y,r:13,hp,max:hp,dmg:cfg[1],speed:cfg[2]+level*.7,
+    reward:cfg[3],type:"SHAMBLER",cd:1,flash:0,dead:false,phase:1,telegraph:0,attackCd:2,minionCd:9});
+  }
+ }
+}
+const NAV=24,NAV_COLS=Math.ceil(W/NAV),NAV_ROWS=Math.ceil(H/NAV);
+function navBlocked(cx,cy){
+ const x=cx*NAV+NAV/2,y=cy*NAV+NAV/2;
+ return blocked(x,y,11,vehicle);
+}
+function pathStep(z,targetPos){
+ if(!z.pathT||z.pathT<=0||!z.pathGoal||Math.hypot(z.pathGoal.x-targetPos.x,z.pathGoal.y-targetPos.y)>45){
+  z.pathT=.32;z.pathGoal={x:targetPos.x,y:targetPos.y};
+  const sx=clamp(Math.floor(z.x/NAV),0,NAV_COLS-1),sy=clamp(Math.floor(z.y/NAV),0,NAV_ROWS-1);
+  let goals=[];
+  if(vehicle){
+   const c=vehicle,step=NAV;
+   for(let x=c.x-step;x<=c.x+c.w+step;x+=step){goals.push([Math.floor(x/NAV),Math.floor((c.y-step)/NAV)]);goals.push([Math.floor(x/NAV),Math.floor((c.y+c.h+step)/NAV)])}
+   for(let y=c.y;y<=c.y+c.h;y+=step){goals.push([Math.floor((c.x-step)/NAV),Math.floor(y/NAV)]);goals.push([Math.floor((c.x+c.w+step)/NAV),Math.floor(y/NAV)])}
+  }else goals=[[Math.floor(targetPos.x/NAV),Math.floor(targetPos.y/NAV)]];
+  const distMap=Array.from({length:NAV_ROWS},()=>Array(NAV_COLS).fill(-1)),prev=Array.from({length:NAV_ROWS},()=>Array(NAV_COLS).fill(null)),queue=[];
+  for(const [gx0,gy0] of goals){const gx=clamp(gx0,0,NAV_COLS-1),gy=clamp(gy0,0,NAV_ROWS-1);if(!navBlocked(gx,gy)&&distMap[gy][gx]===-1){distMap[gy][gx]=0;queue.push([gx,gy])}}
+  const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+  for(let qi=0;qi<queue.length;qi++){const [x,y]=queue[qi];if(x===sx&&y===sy)break;for(const [dx,dy] of dirs){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=NAV_COLS||ny>=NAV_ROWS||distMap[ny][nx]!==-1||navBlocked(nx,ny))continue;distMap[ny][nx]=distMap[y][x]+1;prev[ny][nx]=[x,y];queue.push([nx,ny])}}
+  if(distMap[sy][sx]<0){z.pathPoint=null;return null}
+  // BFS runs outward from the destination; prev[start] is the next grid cell toward it.
+  const next=prev[sy][sx];
+  z.pathPoint=next?{x:next[0]*NAV+NAV/2,y:next[1]*NAV+NAV/2}:{x:targetPos.x,y:targetPos.y};
+ }
+ z.pathT-=.016;
+ return z.pathPoint;
+}
+function retreatWaypoint(z,targetPos,range){
+ const base=Math.atan2(z.y-targetPos.y,z.x-targetPos.x);
+ for(let i=0;i<8;i++){
+  const a=base+i*Math.PI/4,tx=clamp(targetPos.x+Math.cos(a)*range,28,W-28),ty=clamp(targetPos.y+Math.sin(a)*range,28,H-28);
+  if(!blocked(tx,ty,z.r,vehicle))return pathStep(z,{x:tx,y:ty})||{x:tx,y:ty};
+ }
+ return pathStep(z,targetPos)||targetPos;
+}
+
+function update(dt){
+ if(state!=="play")return;
+ time+=dt;fireTimer=Math.max(0,fireTimer-dt);
+ if(noticeT>0)noticeT=Math.max(0,noticeT-dt);
+ if(p.inv>0)p.inv-=dt;
+ if(knifeCd>0)knifeCd-=dt;
+ if(reloadT>0){
+  reloadT-=dt;
+  if(reloadT<=0)finishReload();
+ }
+ if(airstrikeTimer>0){
+  airstrikeTimer-=dt;
+  if(airstrikeTimer<=0)applyAirstrike();
+ }
+ let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+moveTouch.x;
+ let dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+moveTouch.y;
+ let l=Math.hypot(dx,dy)||1;
+ const speed=p.speed*(vehicle?1.85:1);
+ const mx=dx/l*speed*dt,my=dy/l*speed*dt;
+ if(vehicle){
+  moveCar(vehicle,mx,my);
+ }else if(!safeInside)moveEntity(p,mx,my,p.r);
+ if(touchFire||keys.space||mouse.down)fire();
+ if(keys.r)reload();
+ if(keys.f){knife();keys.f=false}
+ if(keys.g){grenade();keys.g=false}
+ if(keys.q){useMedkit();keys.q=false}
+ if(keys.x){airstrike();keys.x=false}
+ if(keys.e){enterExitCar();keys.e=false}
+
+ if(spawned<target){
+  spawnT-=dt;
+  if(spawnT<=0){spawn();spawned++;spawnT=Math.max(.22,.85-level*.055)}
+ }
+
+ /* Player projectiles only collide with zombies. */
+ for(const b of shots){
+  b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
+  if(b.x<0||b.x>W||b.y<0||b.y>H){b.life=0;continue}
+  if(obstacles.some(o=>o!==vehicle&&(o.type==="house"||o.type==="car"&&!o.destroyed)&&rectHit(b.x,b.y,b.r,o))){
+   if(b.explosive)explodeAt(b.x,b.y,85,b.dmg*.65,"rpg");
+   b.life=0;continue;
+  }
+  for(const z of zeds){
+   if(!z.dead&&Math.hypot(z.x-b.x,z.y-b.y)<z.r+b.r){
+    if(b.explosive)explodeAt(b.x,b.y,100,b.dmg,"rpg");
+    else damageZombie(z,b.dmg,"bullet");
+    b.life=0;break;
+   }
+  }
+ }
+ shots=shots.filter(b=>b.life>0);
+
+ /* Enemy AI and enemy projectiles are kept separate from player bullets. */
+ for(const z of zeds){
+  if(z.dead)continue;
+  const targetPos=safeInside?p:(vehicle?{x:vehicle.x+vehicle.w/2,y:vehicle.y+vehicle.h/2}:p);
+  const d=dist(z,targetPos),a=Math.atan2(targetPos.y-z.y,targetPos.x-z.x);
+  if(safeInside){z.cd=1;continue;}
+  if(["IRON HOWLER","HULK","DR DOOM"].includes(z.type)){
+   bossUpdate(z,dt,d,a);
+  }
+  if(z.type==="SPITTER"&&d<260){
+   z.cd-=dt;
+   if(z.cd<=0){z.cd=1.6;enemyShots.push({x:z.x,y:z.y,vx:Math.cos(a)*190,vy:Math.sin(a)*190,life:1.5,dmg:z.dmg,r:5,kind:"acid"});}
+  }else if(z.type==="GUNNER"&&d<190){
+   const wp=retreatWaypoint(z,targetPos,205),ra=Math.atan2(wp.y-z.y,wp.x-z.x);
+   moveEntity(z,Math.cos(ra)*z.speed*dt,Math.sin(ra)*z.speed*dt,z.r,vehicle);
+  }else if(z.type==="GUNNER"&&d>145&&d<430){
+   z.cd-=dt;
+   if(z.cd<=0){z.cd=1.45;enemyShots.push({x:z.x,y:z.y,vx:Math.cos(a)*245,vy:Math.sin(a)*245,life:2,dmg:z.dmg,r:5,kind:"bullet"});}
+  }else if(z.type==="SKELETON"&&d<165){
+   const wp=retreatWaypoint(z,targetPos,185),ra=Math.atan2(wp.y-z.y,wp.x-z.x);
+   moveEntity(z,Math.cos(ra)*z.speed*dt,Math.sin(ra)*z.speed*dt,z.r,vehicle);
+  }else if(z.type==="SKELETON"&&d>115&&d<520){
+   z.cd-=dt;
+   if(z.cd<=0){z.cd=1.9;enemyShots.push({x:z.x,y:z.y,vx:Math.cos(a)*315,vy:Math.sin(a)*315,life:2.1,dmg:z.dmg,r:4,kind:"arrow"});}
+  }else if(z.type==="CREEPER"){
+   if(d<74){
+    if(!z.explodeT){z.explodeT=.72;notify("CREEPER ABOUT TO EXPLODE!",.7);}
+    z.explodeT-=dt;
+    if(z.explodeT<=0){
+     const radius=112,hitDist=vehicle?Math.hypot(z.x-(vehicle.x+vehicle.w/2),z.y-(vehicle.y+vehicle.h/2)):Math.hypot(z.x-p.x,z.y-p.y);
+     if(hitDist<radius+(vehicle?Math.max(vehicle.w,vehicle.h)*.35:p.r)){
+      if(vehicle)damageCar(vehicle,Math.max(20,z.dmg));else damagePlayer(Math.max(20,z.dmg));
+     }
+     for(const other of zeds){if(other!==z&&!other.dead&&Math.hypot(other.x-z.x,other.y-z.y)<radius)damageZombie(other,95,"creeper");}
+     effects.push({x:z.x,y:z.y,r:radius,t:.6,color:"#b8e45a"});
+     kill(z,"creeper");continue;
+    }
+   }else z.explodeT=0;
+   const waypoint=pathStep(z,targetPos)||targetPos;const ca=Math.atan2(waypoint.y-z.y,waypoint.x-z.x);moveEntity(z,Math.cos(ca)*z.speed*dt,Math.sin(ca)*z.speed*dt,z.r,vehicle);
+  }else if(z.telegraph<=0){
+   const waypoint=pathStep(z,targetPos)||targetPos;
+   let sx=waypoint.x-z.x,sy=waypoint.y-z.y,sl=Math.hypot(sx,sy)||1;sx/=sl;sy/=sl;
+   // Separation keeps zombies from stacking while following grid routes.
+   for(const other of zeds){if(other===z||other.dead)continue;const ox=z.x-other.x,oy=z.y-other.y,od=Math.hypot(ox,oy);if(od>0&&od<z.r+other.r+10){sx+=ox/od*.65;sy+=oy/od*.65}}
+   sl=Math.hypot(sx,sy)||1;moveEntity(z,sx/sl*z.speed*dt,sy/sl*z.speed*dt,z.r,vehicle);
+  }
+  const contact=vehicle?rectHit(z.x,z.y,z.r,vehicle):d<z.r+p.r+2;
+  if(vehicle&&contact&&z.type!=="HULK"&&z.type!=="DR DOOM"){z.boarded=true;z.cd-=dt;if(z.cd<=0){z.cd=1.05;damageCar(vehicle,12+level*.8);damagePlayer(5+level*.35);notify("ZOMBIE INSIDE THE CAR!",.5);}}
+  if(contact&&!["SPITTER","GUNNER","SKELETON","CREEPER"].includes(z.type)&&z.telegraph<=0){
+   z.cd-=dt;
+   if(z.cd<=0){
+    z.cd=.85;
+    if(vehicle){if(z.type==="HULK")damageCar(vehicle,vehicle.hp+1);else damageCar(vehicle,Math.max(6,z.dmg*.32));}
+    else damagePlayer(z.dmg);
+    if(state!=="play")return;
+   }
+  }
+  if(z.flash>0)z.flash-=dt;
+ }
+
+ /* Enemy shots can hit only the player or the occupied vehicle. */
+ for(const b of enemyShots){
+  b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
+  if(b.life<=0)continue;
+  if(safeInside){b.life=0;continue;}
+  if(vehicle){
+   if(rectHit(b.x,b.y,b.r,vehicle)){damageCar(vehicle,b.kind==="boss"?Math.max(4,b.dmg*.28):b.dmg);b.life=0}
+  }else if(!safeInside&&Math.hypot(b.x-p.x,b.y-p.y)<p.r+b.r){
+   damagePlayer(b.dmg);b.life=0;
+   if(state!=="play")return;
+  }
+  if(obstacles.some(o=>o!==vehicle&&(o.type==="house"||o.type==="car"&&!o.destroyed)&&rectHit(b.x,b.y,b.r,o)))b.life=0;
+ }
+ enemyShots=enemyShots.filter(b=>b.life>0);
+
+ zeds=zeds.filter(z=>!z.dead);
+ for(const e of effects)e.t-=dt;
+ effects=effects.filter(e=>e.t>0);
+
+ if(spawned===target&&zeds.length===0){
+  inter+=dt;
+  if(inter>1.3){
+   if(level===10){end(true);return}
+   openShop();return;
+  }
+ }
+ updateHud();
+}
+
+function updateHud(){
+ if(!p)return;
+ $("hp").textContent=Math.ceil(p.hp);
+ $("armor").textContent=Math.ceil(armor);
+ $("hpbar").style.width=100*p.hp/p.max+"%";
+ $("level").textContent=level;$("kills").textContent=kills;$("target").textContent=target;
+ const g=currentGun();
+ $("ammo").textContent=g.mag+" / "+g.reserve;
+ $("weapon").textContent=weapon;$("cash").textContent=cash;
+ $("grenades").textContent=grenades;$("medkits").textContent=medkits;
+ $("airstrikes").textContent=airstrikes;
+ $("vehicle").textContent=safeInside?"SAFEHOUSE":vehicle?"DRIVING":"ON FOOT";
+ $("reloadStatus").textContent=reloadT>0?"RELOADING "+reloadT.toFixed(1)+"s":"";
+ const boss=zeds.find(z=>!z.dead&&["IRON HOWLER","HULK","DR DOOM"].includes(z.type));
+ $("bossHud").style.display=boss?"block":"none";
+ if(boss){
+  $("bossName").textContent=boss.type;
+  $("bossFill").style.width=clamp(100*boss.hp/boss.max,0,100)+"%";
+ }
+ $("objective").textContent=spawned<target?"INFECTED REMAINING":zeds.length?"ELIMINATE LAST ENEMIES":"AREA SECURE";
+}
+
+function end(win){
+ state=win?"win":"over";resetInputs();cancelReload();
+ hud.style.display="none";$("bossHud").style.display="none";
+ overlay.style.display="grid";
+ overlay.innerHTML=`<div class="panel">
+ <div class="eyebrow">${win?"RESCUE SIGNAL CONFIRMED":"SIGNAL LOST"}</div>
+ <h2>${win?"YOU SURVIVED THE OUTBREAK.":"THE NIGHT WON."}</h2>
+ <p>${win?"Dr Doom has fallen. Dawn reaches the district.":"You fought through "+level+" chapters and eliminated "+kills+" infected."}</p>
+ <div class="stats"><div class="stat"><b>${level}</b><span>CHAPTER</span></div><div class="stat"><b>${kills}</b><span>KILLS</span></div><div class="stat"><b>$${cash}</b><span>CASH EARNED</span></div></div>
+ <div class="actions"><button class="primary" id="again">PLAY AGAIN</button><button id="menuBtn">MAIN MENU</button></div></div>`;
+ $("again").onclick=start;$("menuBtn").onclick=menu;
+}
+function pause(){
+ if(state==="play"){state="paused";resetInputs();$("pauseLabel").style.display="grid"}
+ else if(state==="paused"){state="play";$("pauseLabel").style.display="none";last=performance.now()}
+}
+function clearHeld(){
+ resetInputs();
+ if(state==="play"&&reloadT>0){} 
+}
+window.addEventListener("blur",clearHeld);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="play")pause()});
+
+/* Rendering */
+function draw(){
+ ctx.save();
+ if(shake>0){ctx.translate(rnd(-shake,shake),rnd(-shake,shake));shake*=.8;if(shake<.3)shake=0}
+ const palettes=["#182128","#20221f","#1b2528","#242126","#1b222b","#222321","#24221e","#20232a","#1b2522","#262126"];
+ ctx.fillStyle=palettes[(level-1)%palettes.length];ctx.fillRect(0,0,W,H);
+ // Each chapter has a distinct street layout and a wider network of roads.
+ ctx.fillStyle="#30383a";
+ if(level%3===1){ctx.fillRect(0,235,W,72);ctx.fillRect(430,0,76,H)}
+ else if(level%3===2){ctx.fillRect(0,205,W,64);ctx.fillRect(0,405,W,48);ctx.fillRect(430,0,68,H)}
+ else{ctx.fillRect(0,245,W,64);ctx.fillRect(250,0,62,H);ctx.fillRect(690,0,58,H)}
+ ctx.strokeStyle="#b6a66b";ctx.setLineDash([25,22]);ctx.lineWidth=2;
+ if(level%3===1){ctx.beginPath();ctx.moveTo(0,271);ctx.lineTo(W,271);ctx.moveTo(468,0);ctx.lineTo(468,H);ctx.stroke()}
+ else if(level%3===2){ctx.beginPath();ctx.moveTo(0,237);ctx.lineTo(W,237);ctx.moveTo(0,429);ctx.lineTo(W,429);ctx.moveTo(464,0);ctx.lineTo(464,H);ctx.stroke()}
+ else{ctx.beginPath();ctx.moveTo(0,277);ctx.lineTo(W,277);ctx.moveTo(281,0);ctx.lineTo(281,H);ctx.moveTo(719,0);ctx.lineTo(719,H);ctx.stroke()}
+ ctx.setLineDash([]);ctx.lineWidth=1;
+ for(let yy=0;yy<H;yy+=48)for(let xx=0;xx<W;xx+=48){ctx.strokeStyle="#ffffff09";ctx.strokeRect(xx,yy,48,48)}
+ ctx.fillStyle="#e5c36c";ctx.font="900 12px system-ui";ctx.fillText("MAP "+String(activeMap+1).padStart(2,"0")+" // "+areaNames[activeMap],18,22);
+ for(const o of obstacles){
+  if(o.type==="house"){
+   ctx.fillStyle="#38444a";ctx.fillRect(o.x,o.y,o.w,o.h);
+   ctx.fillStyle="#53616a";ctx.fillRect(o.x+7,o.y+7,o.w-14,o.h-14);
+   ctx.fillStyle="#111c23";ctx.fillRect(o.x+o.w/2-13,o.y+o.h-25,26,25);if(o===safeHouse){ctx.strokeStyle="#8be3a0";ctx.lineWidth=2;ctx.strokeRect(o.x+o.w/2-16,o.y+o.h-28,32,30);}
+   ctx.fillStyle="#8aa3aa";ctx.fillRect(o.x+15,o.y+18,24,19);ctx.fillRect(o.x+o.w-40,o.y+18,24,19);
+   ctx.fillStyle=o===safeHouse?"#8be3a0":"#d7b96c";ctx.font="10px system-ui";ctx.fillText(o.label,o.x+8,o.y-7);if(o===safeHouse){ctx.fillStyle="#8be3a0";ctx.fillText("E",o.x+o.w/2-3,o.y+o.h+12);}
+  }else{
+   ctx.fillStyle=o.destroyed?"#292929":"#10161b";ctx.fillRect(o.x-3,o.y+7,o.w+6,o.h-14);
+   ctx.fillStyle=o.destroyed?"#454545":"#a14c43";ctx.fillRect(o.x,o.y,o.w,o.h);
+   ctx.fillStyle="#273b45";ctx.fillRect(o.x+20,o.y+8,o.w-40,o.h-16);
+   if(!o.destroyed){
+    ctx.fillStyle="#d2b66e";ctx.fillRect(o.x+5,o.y+8,8,8);ctx.fillRect(o.x+o.w-13,o.y+8,8,8);
+   }
+   ctx.fillStyle="#eee";ctx.font="10px system-ui";ctx.fillText(Math.ceil(o.hp),o.x+5,o.y-4);
+  }
+ }
+ for(const b of shots){ctx.fillStyle=b.explosive?"#ff9a48":"#ffe0a0";ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill()}
+ for(const b of enemyShots){
+  if(b.kind==="arrow"){
+   const ang=Math.atan2(b.vy,b.vx);ctx.save();ctx.translate(b.x,b.y);ctx.rotate(ang);ctx.strokeStyle="#e6d5a2";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(10,0);ctx.moveTo(5,-4);ctx.lineTo(10,0);ctx.lineTo(5,4);ctx.stroke();ctx.restore();
+  }else{ctx.fillStyle=b.kind==="acid"?"#9de778":"#ffb45d";ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill()}
+ }
+ for(const z of zeds){
+  if(z.flash>0)ctx.fillStyle="#fff";
+  else ctx.fillStyle=z.type==="DR DOOM"?"#8d3a58":z.type==="HULK"?"#5e9a50":z.type==="IRON HOWLER"?"#8c4754":z.type==="BRUTE"?"#78664e":z.type==="RUNNER"?"#b7a65e":z.type==="SPITTER"?"#69995d":z.type==="STALKER"?"#657b9a":z.type==="GUNNER"?"#687b88":z.type==="CREEPER"?"#8cba45":z.type==="SKELETON"?"#d7d2bd":"#719875";
+  ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#101010";ctx.beginPath();ctx.arc(z.x-4,z.y-3,2,0,Math.PI*2);ctx.arc(z.x+4,z.y-3,2,0,Math.PI*2);ctx.fill();
+  // Distinct silhouettes and gear for the three special infected.
+  if(z.type==="GUNNER"){
+   ctx.strokeStyle="#c7d4db";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(z.x+5,z.y+3);ctx.lineTo(z.x+20,z.y+8);ctx.stroke();
+   ctx.strokeStyle="#9fb2c1";ctx.lineWidth=3;ctx.beginPath();ctx.arc(z.x,z.y,z.r+4,0,Math.PI*2);ctx.stroke();
+  }else if(z.type==="SKELETON"){
+   ctx.strokeStyle="#f0e4c8";ctx.lineWidth=2;ctx.beginPath();ctx.arc(z.x+8,z.y,z.r+3,-1.15,1.15);ctx.stroke();
+  }else if(z.type==="CREEPER"){
+   ctx.fillStyle="#d8f26a";ctx.fillRect(z.x-5,z.y-3,3,3);ctx.fillRect(z.x+3,z.y-3,3,3);
+   if(z.explodeT>0){ctx.strokeStyle="#e7ff80";ctx.lineWidth=3;ctx.beginPath();ctx.arc(z.x,z.y,z.r+8*(1-z.explodeT/.72),0,Math.PI*2);ctx.stroke()}
+  }
+  if(z.max>100||z.type==="GUNNER"){
+   ctx.fillStyle="#151515";ctx.fillRect(z.x-28,z.y-z.r-13,56,5);
+   ctx.fillStyle="#e34c4c";ctx.fillRect(z.x-28,z.y-z.r-13,56*clamp(z.hp/z.max,0,1),5);
+   if(z.maxArmor>0&&z.armor>0){ctx.fillStyle="#151515";ctx.fillRect(z.x-28,z.y-z.r-20,56,4);ctx.fillStyle="#77c9ef";ctx.fillRect(z.x-28,z.y-z.r-20,56*clamp(z.armor/z.maxArmor,0,1),4)}
+  }
+  if(z.telegraph>0){
+   ctx.strokeStyle="#ff3333";ctx.lineWidth=3;ctx.beginPath();ctx.arc(z.x,z.y,z.type==="DR DOOM"?165:z.type==="HULK"?155:105,0,Math.PI*2);ctx.stroke();
+  }
+ }
+ for(const e of effects){
+  ctx.globalAlpha=Math.max(0,e.t*2);ctx.strokeStyle=e.color;ctx.lineWidth=4;
+  ctx.beginPath();ctx.arc(e.x,e.y,e.r*(1-e.t),0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
+ }
+ if(p){
+  const a=Math.atan2(mouse.y-p.y,mouse.x-p.x);
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);
+  ctx.fillStyle=safeInside?"#8be3a0":vehicle?"#e1ad46":"#d5b18a";
+  ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=vehicle?"#334b5b":"#263d4b";ctx.fillRect(-9,-9,16,18);
+  const gunSkin={PISTOL:"#d9dce2",RIFLE:"#65c6a5",SHOTGUN:"#d4a15d",RPG:"#c77ce0"}[weapon];ctx.fillStyle=gunSkin;ctx.fillRect(7,-4,weapon==="RPG"?30:weapon==="SHOTGUN"?27:weapon==="RIFLE"?25:18,weapon==="RPG"?11:weapon==="SHOTGUN"?7:5);if(weapon==="RIFLE"){ctx.fillRect(13,3,8,5);ctx.fillRect(24,-2,5,2)}else if(weapon==="SHOTGUN"){ctx.fillRect(13,3,10,3)}else if(weapon==="RPG"){ctx.fillStyle="#e8c0ff";ctx.fillRect(31,-2,4,4)}
+  ctx.restore();
+  if(p.inv>0&&Math.floor(time*18)%2===0){
+   ctx.strokeStyle="#f66";ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,20,0,Math.PI*2);ctx.stroke();
+  }
+ }
+ if(noticeT>0){
+  ctx.textAlign="center";ctx.font="900 30px system-ui";ctx.fillStyle="#fff";
+  ctx.shadowColor="#000";ctx.shadowBlur=9;ctx.fillText(notice,W/2,95);ctx.shadowBlur=0;
+ }
+ if(reloadT>0){
+  ctx.fillStyle="white";ctx.textAlign="center";ctx.font="bold 14px system-ui";
+  ctx.fillText("RELOADING",W/2,H-25);
+ }
+ ctx.restore();
+}
+
+function switchAvailableWeapon(){
+ const order=["PISTOL","RIFLE","SHOTGUN","RPG"],i=order.indexOf(weapon);
+ for(let step=1;step<=order.length;step++){const name=order[(i+step)%order.length];if(weaponData[name].unlocked){select(order.indexOf(name)+1);return}}
+}
+
+/* Keyboard */
+window.addEventListener("keydown",e=>{
+ const k=e.key.toLowerCase();
+ if([" ","arrowup","arrowdown","arrowleft","arrowright"].includes(k))e.preventDefault();
+ if((k==="escape"||k==="p")&&!e.repeat){pause();return}
+ if(state!=="play")return;
+ keys[k]=true;
+ if(k==="1"||k==="2"||k==="3"||k==="4")select(+k);
+ if(k==="m"&&!e.repeat)toggleMute();
+});
+window.addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
+
+/* Mouse: only the left button fires. */
+function pointerPosition(e){
+ const r=canvas.getBoundingClientRect();
+ mouse.x=(e.clientX-r.left)*W/r.width;
+ mouse.y=(e.clientY-r.top)*H/r.height;
+}
+canvas.addEventListener("pointermove",e=>{if(e.pointerType!=="touch")pointerPosition(e)});
+canvas.addEventListener("pointerdown",e=>{
+ if(e.pointerType==="touch")return;
+ if(e.button!==0)return;
+ pointerPosition(e);mouse.down=true;fire();
+});
+window.addEventListener("pointerup",e=>{if(e.button===0)mouse.down=false});
+
+/* Mobile virtual joysticks. */
+function bindStick(id,which){
+ const el=$(id);let active=false;
+ function set(e){
+  const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let dx=(e.clientX-cx)/(r.width*.38),dy=(e.clientY-cy)/(r.height*.38);
+  const len=Math.hypot(dx,dy)||1;if(len>1){dx/=len;dy/=len}
+  if(which==="move")moveTouch={x:dx,y:dy};
+  else{
+   aimTouch={x:dx,y:dy};
+   if(Math.hypot(dx,dy)>.15){mouse.x=p.x+dx*300;mouse.y=p.y+dy*300;touchFire=true}
+  }
+ }
+ el.addEventListener("pointerdown",e=>{active=true;el.setPointerCapture(e.pointerId);set(e)});
+ el.addEventListener("pointermove",e=>{if(active)set(e)});
+ const stop=()=>{active=false;if(which==="move")moveTouch={x:0,y:0};else{aimTouch={x:0,y:0};touchFire=false}};
+ el.addEventListener("pointerup",stop);el.addEventListener("pointercancel",stop);
+}
+bindStick("moveStick","move");bindStick("aimStick","aim");
+document.querySelectorAll("[data-action]").forEach(btn=>{
+ const action=btn.dataset.action;
+ btn.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  if(action==="pause"){pause();return}
+  if(action==="mute"){toggleMute();return}
+  if(state!=="play")return;
+  if(action==="fire"){touchFire=true;fire()}
+  if(action==="reload")reload();
+  if(action==="knife")knife();
+  if(action==="grenade")grenade();
+  if(action==="car")enterExitCar();
+  if(action==="airstrike")airstrike();
+  if(action==="medkit")useMedkit();
+  if(action==="weapon")switchAvailableWeapon();
+ });
+ btn.addEventListener("pointerup",()=>{if(action==="fire")touchFire=false});
+ btn.addEventListener("pointercancel",()=>{if(action==="fire")touchFire=false});
+});
+
+/* Exactly one animation loop and one requestAnimationFrame scheduling point. */
+function loop(now){
+ const dt=Math.min(.033,Math.max(0,(now-last)/1000));last=now;
+ if(state==="play")update(dt);
+ draw();
+ requestAnimationFrame(loop);
+}
+
+$("start").onclick=start;$("how").onclick=how;
+menu();
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
